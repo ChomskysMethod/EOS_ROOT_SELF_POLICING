@@ -27,3 +27,4 @@ If coherence cannot be demonstrated, advancement is blocked.
 ## Notes
 This repository is not a tutorial or a discussion forum.
 It exists to make structure **inspectable and falsifiable**.
+ 
