@@ -1,0 +1,41 @@
+name: Branch Policy Gate (v9.05)
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  policy-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history for diff)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fail if kernel laws are modified
+        run: |
+          set -euo pipefail
+          BASE="${{ github.event.pull_request.base.sha }}"
+          HEAD="${{ github.event.pull_request.head.sha }}"
+          CHANGED="$(git diff --name-only "$BASE" "$HEAD")"
+
+          if echo "$CHANGED" | grep -q '^kernel/'; then
+            echo "🛑 BLOCKED — kernel immutability violated."
+            exit 1
+          fi
+
+      - name: Fail if any files are deleted
+        run: |
+          set -euo pipefail
+          BASE="${{ github.event.pull_request.base.sha }}"
+          HEAD="${{ github.event.pull_request.head.sha }}"
+
+          DELETIONS="$(git diff --name-status "$BASE" "$HEAD" | awk '$1=="D"{print $2}')"
+          if [ -n "${DELETIONS}" ]; then
+            echo "🛑 BLOCKED — deletions are forbidden."
+            exit 1
+          fi
+
+      - name: Pass
+        run: echo "✅ Branch policy gate passed."
